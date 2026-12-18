@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>지하철 도착</title>
+<meta name="claude:search" content="서울 지하철 실시간 도착 앱 화면. 즐겨찾는 역과 호선, 방면을 골라 두면 다음 열차와 그다음 열차가 오기까지 남은 시간을 초 단위로 보여 주고, 출퇴근 시간대에는 자동으로 새로 고칩니다. 흰 바탕에 큰 검은 숫자와 호선 색 배지를 쓴 역 안내판 스타일의 지하철 도착 정보 앱입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#111;--mut:#5f6368;--line:#e3e3e3;--card:#f3f3f3;--red:#e4002b;--num:"Archivo",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px}
+.tnum{font-family:var(--num);font-weight:800;font-stretch:112%;font-variant-numeric:tabular-nums}
+.badge{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 8px;border-radius:999px;color:#fff;font-weight:900;font-size:13px;flex:none;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{border-top:6px solid var(--ink)}
+header .wrap{display:flex;align-items:center;gap:8px;padding-top:14px;padding-bottom:10px}
+header h1{font-size:20px;font-weight:900;margin:0;flex:1;letter-spacing:-.02em}
+.ib{width:44px;height:44px;border:0;background:none;border-radius:50%;display:grid;place-items:center}
+.ib:hover{background:var(--card)}
+.ib svg{width:24px;height:24px}
+#keywarn{background:var(--red);color:#fff;font-size:14px;font-weight:700}
+#keywarn .wrap{display:flex;align-items:center;gap:10px;padding-top:8px;padding-bottom:8px}
+#keywarn span{flex:1}
+#keywarn button{flex:none;border:2px solid #fff;background:none;color:#fff;border-radius:999px;min-height:36px;padding:0 12px;font-weight:700}
+</style>
+<header><div class="wrap">
+  <h1>지하철 도착</h1>
+  <button class="ib" id="refresh" type="button" aria-label="새로 고침"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
+  <button class="ib" id="open-set" type="button" aria-label="설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+</div></header>
+<div id="keywarn" hidden><div class="wrap"><span>실시간 지하철 인증키를 입력해야 도착 정보를 불러올 수 있어요</span><button type="button" id="keywarn-btn">입력하기</button></div></div>
+
+<style>
+#hero{background:var(--card)}
+#hero .wrap{padding-top:22px;padding-bottom:22px}
+.h-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.h-top b{font-size:22px;font-weight:900;letter-spacing:-.02em}
+.h-top span{font-size:15px;color:var(--mut);font-weight:700}
+#h-num{font-size:clamp(76px,24vw,150px);line-height:.95;letter-spacing:-.03em;margin:.12em 0 .08em;white-space:nowrap}
+#h-num.msg{font-family:"Noto Sans KR",sans-serif;font-weight:900;font-stretch:normal;font-size:clamp(40px,12vw,72px);letter-spacing:-.03em}
+#h-sub{margin:0;font-size:15px;color:var(--mut)}
+#h-next{margin:14px 0 0;padding-top:12px;border-top:2px solid var(--ink);display:flex;justify-content:space-between;gap:10px;font-weight:700}
+#h-next .tnum{font-size:24px}
+#hero.soon{background:var(--red);color:#fff}
+#hero.soon .h-top span,#hero.soon #h-sub{color:#fff}
+#hero.soon #h-next{border-color:#fff}
+#hero.empty #h-num{font-size:clamp(40px,12vw,64px);color:var(--mut)}
+</style>
+<section id="hero" aria-live="polite"><div class="wrap">
+  <div class="h-top" id="h-top"><b>즐겨찾는 역 없음</b></div>
+  <div class="tnum" id="h-num">--:--</div>
+  <p id="h-sub">아래 ‘역 추가’로 자주 타는 역과 방면을 골라 주세요</p>
+  <div id="h-next" hidden><span>다음 열차</span><span class="tnum" id="h-next-v"></span></div>
+</div></section>
+
+<style>
+main .wrap{padding-top:8px;padding-bottom:120px}
+.sh{display:flex;justify-content:space-between;align-items:baseline;border-bottom:3px solid var(--ink);padding:18px 0 6px}
+.sh h2{margin:0;font-size:17px;font-weight:900}
+.sh button{border:0;background:none;color:var(--red);font-weight:900;min-height:40px;padding:0 4px}
+.list{list-style:none;margin:0;padding:0}
+.fav{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding:12px 0;min-height:72px}
+.fav .info{flex:1;display:flex;flex-direction:column;min-width:0}
+.fav .info b{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fav .info span{font-size:13px;color:var(--mut)}
+.fav .t{display:flex;flex-direction:column;align-items:flex-end;flex:none}
+.fav .t .tnum{font-size:28px;line-height:1}
+.fav .t .m{font-size:15px;font-weight:900}
+.fav .t small{font-size:12px;color:var(--mut)}
+.fav.soon .t .tnum,.fav.soon .t .m{color:var(--red)}
+.fav .act{flex:none;display:flex}
+.fav .act button{width:40px;height:40px;border:0;background:none;border-radius:50%;color:var(--mut)}
+.fav .act button:hover{background:var(--card)}
+.sch{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding:10px 0;min-height:64px}
+.sch .main{flex:1;border:0;background:none;text-align:start;padding:4px 0;display:flex;flex-direction:column}
+.sch .main b{font-family:var(--num);font-weight:800;font-stretch:112%;font-size:22px;font-variant-numeric:tabular-nums}
+.sch .main span{font-size:13px;color:var(--mut)}
+.sw{flex:none;width:52px;height:32px;border-radius:999px;border:0;background:var(--line);position:relative}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0004;transition:transform .15s}
+.sw[aria-checked=true]{background:var(--ink)}
+.sw[aria-checked=true]::after{transform:translateX(20px)}
+.empty{color:var(--mut);padding:18px 0;font-size:15px}
+.tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:20px}
+.tools button{min-height:52px;border-radius:12px;border:2px solid var(--ink);background:var(--bg);font-weight:900;font-size:15px}
+.tools button.pri{background:var(--ink);color:var(--bg)}
+.foot{font-size:13px;color:var(--mut);margin-top:16px}
+</style>
+<main><div class="wrap">
+  <div class="sh"><h2>즐겨찾는 역</h2><button type="button" id="add-fav">+ 역 추가</button></div>
+  <ul class="list" id="favs"></ul>
+  <div class="sh"><h2>자동 갱신 시간대</h2><button type="button" id="add-sch">+ 시간대 추가</button></div>
+  <ul class="list" id="schs"></ul>
+  <div class="tools">
+    <button type="button" class="pri" id="track">지금부터 15분 자동 갱신</button>
+    <button type="button" id="add-widget">홈 화면에 위젯 추가</button>
+  </div>
+  <p class="foot" id="foot"></p>
+</div></main>
+
+<style>
+.back{position:fixed;inset:0;background:#0008;z-index:10;display:flex;align-items:flex-end;justify-content:center}
+.back[hidden]{display:none}
+.sheet{background:var(--bg);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:8px 16px 24px}
+.sheet h3{font-size:20px;font-weight:900;margin:10px 0 14px;display:flex;justify-content:space-between;align-items:center}
+.fld{display:block;margin-bottom:16px}
+.fld>span{display:block;font-size:13px;font-weight:700;color:var(--mut);margin-bottom:6px}
+.inp{width:100%;min-height:48px;border:2px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 12px;font-size:16px}
+.inp:focus{border-color:var(--ink);outline:none}
+.row{display:flex;gap:8px}
+.row .inp{flex:1}
+.btn{min-height:52px;border:0;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:900;font-size:16px;padding:0 18px}
+.btn.ghost{background:var(--card);color:var(--ink)}
+.btn.del{background:none;color:var(--red);border:2px solid var(--red)}
+.acts{display:flex;gap:8px;margin-top:8px}
+.acts .btn{flex:1}
+.acts .btn.del{flex:none}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{display:flex;align-items:center;gap:12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);padding:12px;text-align:start;min-height:60px}
+.opt:hover{border-color:var(--ink)}
+.opt span{display:flex;flex-direction:column}
+.opt b{font-size:16px}
+.opt small{font-size:13px;color:var(--mut)}
+.chips{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.chips input{position:absolute;opacity:0;pointer-events:none}
+.chips label{min-height:44px;display:grid;place-items:center;border:2px solid var(--line);border-radius:10px;font-weight:700}
+.chips input:checked+label{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.chips input:focus-visible+label{outline:3px solid var(--red)}
+.pre{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.pre button{min-height:40px;border:1px solid var(--line);background:none;border-radius:999px;padding:0 14px;font-size:14px}
+.msg{font-size:14px;font-weight:700;min-height:1.4em;margin:0 0 8px}
+.msg.err{color:var(--red)}
+.tg{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:56px;border-bottom:1px solid var(--line)}
+.tg small{display:block;color:var(--mut);font-size:13px}
+.tg input{width:24px;height:24px;accent-color:var(--ink);flex:none}
+.perm{flex:none;min-height:40px;border-radius:999px;padding:0 14px;font-weight:700;font-size:14px;border:2px solid var(--red);background:var(--red);color:#fff}
+.perm.ok{background:none;border-color:var(--line);color:var(--mut)}
+.ph{font-size:15px;font-weight:900;margin:22px 0 0;padding-bottom:6px;border-bottom:3px solid var(--ink)}
+.hint{font-size:13px;color:var(--mut);margin:6px 0 0}
+</style>
+
+<div class="back" id="fav-back" hidden><div class="sheet">
+  <h3>역 추가<button class="ib" type="button" data-close aria-label="닫기">✕</button></h3>
+  <form id="find" class="fld" novalidate><span>역 이름</span>
+    <div class="row"><input class="inp" id="f-station" type="text" placeholder="예: 강남" autocomplete="off" enterkeyhint="search"><button class="btn" type="submit">찾기</button></div>
+    <p class="hint">‘역’은 빼고 입력해도 돼요. 서울역은 ‘서울’로 찾아요.</p>
+  </form>
+  <p class="msg" id="f-msg"></p>
+  <div class="opts" id="f-opts"></div>
+</div></div>
+
+<div class="back" id="sch-back" hidden><form class="sheet" id="sch-form" novalidate>
+  <h3><span id="sch-title">시간대 추가</span><button class="ib" type="button" data-close aria-label="닫기">✕</button></h3>
+  <div class="fld"><span>요일</span><div class="chips" id="chips"></div>
+    <div class="pre"><button type="button" data-pre="1,2,3,4,5">평일</button><button type="button" data-pre="0,1,2,3,4,5,6">매일</button><button type="button" data-pre="0,6">주말</button></div>
+  </div>
+  <div class="row">
+    <label class="fld" style="flex:1"><span>시작</span><input class="inp" id="s-start" type="time" required></label>
+    <label class="fld" style="flex:1"><span>끝</span><input class="inp" id="s-end" type="time" required></label>
+  </div>
+  <p class="hint" style="margin-top:-8px;margin-bottom:12px">이 시간 동안 설정한 간격으로 도착 정보를 새로 고치고, 위젯과 알림에 남은 시간을 보여 줘요.</p>
+  <p class="msg err" id="s-msg"></p>
+  <div class="acts"><button class="btn del" type="button" id="s-del" hidden>삭제</button><button class="btn ghost" type="button" data-close>취소</button><button class="btn" type="submit">저장</button></div>
+</form></div>
+
+<div class="back" id="set-back" hidden><div class="sheet">
+  <h3>설정<button class="ib" type="button" data-close aria-label="닫기">✕</button></h3>
+  <label class="fld"><span>실시간 지하철 인증키</span>
+    <div class="row"><input class="inp" id="k-key" type="password" autocomplete="off" spellcheck="false" placeholder="열린데이터광장에서 받은 실시간 지하철 인증키"><button class="btn ghost" type="button" id="k-show">보기</button></div>
+    <p class="hint">일반 인증키가 아니라 ‘실시간 지하철 인증키’를 넣어야 해요. 이 휴대폰 안에만 저장돼요.</p>
+  </label>
+  <div class="acts" style="margin-top:-6px;margin-bottom:12px"><button class="btn" type="button" id="k-save">인증키 저장</button></div>
+  <p class="msg" id="k-msg"></p>
+  <label class="fld"><span>자동 갱신 간격</span>
+    <select class="inp" id="o-interval"><option value="20">20초마다</option><option value="30">30초마다 (기본)</option><option value="60">1분마다</option><option value="120">2분마다</option></select>
+    <p class="hint">서울시 API는 하루 1,000번까지 조회할 수 있어요. 30초 간격이면 1시간에 역마다 120번 써요.</p>
+  </label>
+  <label class="tg"><span>상단 알림에 남은 시간 표시<small>자동 갱신 중에 첫 번째 즐겨찾는 역의 다음 열차를 초 단위로 보여 줘요</small></span><input type="checkbox" id="o-notif"></label>
+  <label class="tg"><span>곧 도착하면 진동<small>다음 열차가 1분 이내로 다가오면 짧게 진동해요</small></span><input type="checkbox" id="o-vib"></label>
+  <div id="app-only" hidden>
+    <h4 class="ph">앱 권한</h4>
+    <div id="perms"></div>
+  </div>
+</div></div>
+
+<style>
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 16px;z-index:20;font-size:15px;max-width:calc(100% - 32px)}
+#toast[hidden]{display:none}
+.sample{font-size:12px;color:var(--mut)}
+</style>
+<div id="toast" hidden></div>
+
+<script>
+{
+const $=s=>document.querySelector(s),pad=n=>String(n).padStart(2,'0');
+const NA=window.SubwayApp||null;
+const DOW=['일','월','화','수','목','금','토'],ORDER=[1,2,3,4,5,6,0];
+const LINES={1001:['1호선','#0052A4','1'],1002:['2호선','#00A84D','2'],1003:['3호선','#EF7C1C','3'],1004:['4호선','#00A5DE','4'],1005:['5호선','#996CAC','5'],1006:['6호선','#CD7C2F','6'],1007:['7호선','#747F00','7'],1008:['8호선','#E6186C','8'],1009:['9호선','#BDB092','9'],1061:['중앙선','#77C4A3','중앙'],1063:['경의중앙선','#77C4A3','경의'],1065:['공항철도','#0090D2','공항'],1067:['경춘선','#0C8E72','경춘'],1075:['수인분당선','#F5A200','수인'],1077:['신분당선','#D4003B','신분'],1081:['경강선','#003DA5','경강'],1092:['우이신설선','#B0CE18','우이'],1093:['서해선','#81A914','서해'],1094:['신림선','#6789CA','신림'],1032:['GTX-A','#9A6292','GTX']};
+const lineName=id=>(LINES[id]||[id+''])[0];
+const badge=id=>{const l=LINES[id]||[String(id),'#555',String(id)];return '<span class="badge" style="background:'+l[1]+'" aria-label="'+esc(l[0])+'">'+esc(l[2])+'</span>'};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,10);
+const KEY='subway.v1';
+
+let st={key:'',favs:[],scheds:[],S:{interval:30,notif:true,vib:true}};
+let data={};        // station -> {at, rows}
+let quota=0,editing=null,lastFetch=0,busy=false,toastT=0;
+
+/* ---------- storage ---------- */
+function save(){
+  const j=JSON.stringify(st);
+  if(NA){try{NA.save(j)}catch(e){}return}
+  try{localStorage.setItem(KEY,j)}catch(e){}
+}
+function load(){
+  let o=null;
+  if(NA){try{const s=NA.getState();o=s?JSON.parse(s):null}catch(e){}}
+  else{try{o=JSON.parse(localStorage.getItem(KEY))}catch(e){}}
+  if(o){st.key=o.key||'';st.favs=o.favs||[];st.scheds=o.scheds||[];Object.assign(st.S,o.S||{});return}
+  if(!NA){ // browser preview: sample setup
+    st.key='sample';
+    st.favs=[{id:uid(),station:'강남',line:1002,updn:'내선',dir:'교대방면'},{id:uid(),station:'강남',line:1077,updn:'하행',dir:'양재방면'}];
+    st.scheds=[{id:uid(),days:[1,2,3,4,5],start:'08:00',end:'08:40',on:true},{id:uid(),days:[1,2,3,4,5],start:'18:30',end:'19:10',on:true}];
+  }
+}
+
+/* ---------- native calls with callbacks ---------- */
+const cbs={};
+window.__cb=(id,json)=>{const f=cbs[id];delete cbs[id];if(f){let o;try{o=JSON.parse(json)}catch(e){o={ok:false,error:'응답을 읽지 못했어요'}}f(o)}};
+function call(method,...args){return new Promise(res=>{const id=uid();cbs[id]=res;try{NA[method](...args,id)}catch(e){delete cbs[id];res({ok:false,error:String(e)})}})}
+
+/* browser preview: made-up arrivals so the screen can be tried */
+function mock(station){
+  const now=Date.now(),seed=[...station].reduce((a,c)=>a+c.charCodeAt(0),0);
+  const mk=(line,updn,dir,dest,offs)=>offs.map((o,i)=>({line,updn,dir,dest,at:o>0?now+o*1000:0,msg:o>0?'':['전역 도착','2정거장 전'][i%2],code:o>0?'99':'5',exp:'일반',last:false}));
+  const a=(seed%90)+40;
+  return {ok:true,rows:[...mk(1002,'내선','교대방면','성수',[a,a+330]),...mk(1002,'외선','역삼방면','성수',[a+140,a+520]),...mk(1077,'하행','양재방면','광교',[a+60,a+600]),...mk(1077,'상행','신논현방면','신사',[0,0])]};
+}
+async function lookup(station){
+  if(!NA){await new Promise(r=>setTimeout(r,300));return mock(station)}
+  return call('lookup',station);
+}
+async function refresh(force){
+  if(busy||!st.favs.length)return;
+  if(NA&&!st.key){render();return}
+  busy=true;$('#refresh').style.opacity=.4;
+  try{
+    if(!NA){[...new Set(st.favs.map(f=>f.station))].forEach(s=>{data[s]={at:Date.now(),rows:mock(s).rows}});quota+=1}
+    else{
+      const r=await call('arrivals',force?1:0);
+      if(r.ok){data=r.stations||{};quota=r.quota||0}
+      else toast(r.error||'도착 정보를 불러오지 못했어요');
+    }
+    lastFetch=Date.now();
+  }finally{busy=false;$('#refresh').style.opacity=1;render()}
+}
+
+/* ---------- arrivals ---------- */
+function trains(f){
+  const d=data[f.station];if(!d)return[];
+  const now=Date.now();
+  return d.rows.filter(r=>r.line==f.line&&r.updn===f.updn&&r.dir===f.dir)
+    .map(r=>({...r,rem:r.at?r.at-now:null}))
+    .filter(r=>r.rem===null||r.rem>-30000)
+    .sort((a,b)=>(a.rem??9e9)-(b.rem??9e9));
+}
+const clock=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return pad(Math.floor(s/60))+':'+pad(s%60)};
+const short=t=>t.rem!==null?(t.rem<=0?'도착':clock(t.rem)):(t.msg||'정보 없음');
+const favTitle=f=>f.station+' · '+lineName(f.line);
+
+/* ---------- render ---------- */
+function render(){
+  const now=Date.now();
+  $('#keywarn').hidden=!(NA&&!st.key);
+  const f0=st.favs[0];
+  const hero=$('#hero');hero.className='';
+  if(!f0){hero.classList.add('empty');$('#h-top').innerHTML='<b>즐겨찾는 역 없음</b>';$('#h-num').textContent='--:--';$('#h-num').className='tnum';$('#h-sub').textContent='아래 ‘역 추가’로 자주 타는 역과 방면을 골라 주세요';$('#h-next').hidden=true}
+  else{
+    const ts=trains(f0),t=ts[0];
+    $('#h-top').innerHTML=badge(f0.line)+'<b>'+esc(f0.station)+'</b><span>'+esc(f0.dir)+'</span>';
+    const n=$('#h-num');
+    if(!t){n.textContent=data[f0.station]?'열차 없음':'--:--';n.className=data[f0.station]?'tnum msg':'tnum';$('#h-sub').textContent=data[f0.station]?'지금 이 방면 열차 정보가 없어요':'새로 고침을 눌러 도착 정보를 불러오세요'}
+    else{
+      n.textContent=short(t);n.className='tnum'+(t.rem===null||t.rem<=0?' msg':'');
+      const soon=t.rem!==null&&t.rem<=60000;hero.classList.toggle('soon',soon);
+      $('#h-sub').textContent=t.dest+'행'+(t.exp&&t.exp!=='일반'?' · '+t.exp:'')+(t.last?' · 막차':'')+(t.rem===null?'':t.rem<=0?' · 지금 들어와요':soon?' · 곧 도착':' · 도착까지');
+    }
+    const nx=ts[1];$('#h-next').hidden=!nx;if(nx)$('#h-next-v').textContent=short(nx)+(nx.rem!==null&&nx.rem>0?' 후':'');
+  }
+  // favorites
+  $('#favs').innerHTML=st.favs.length?st.favs.map(f=>{
+    const ts=trains(f),t=ts[0],nx=ts[1],soon=t&&t.rem!==null&&t.rem<=60000;
+    const right=t?(t.rem!==null&&t.rem>0?'<span class="tnum">'+clock(t.rem)+'</span>':'<span class="m">'+esc(short(t))+'</span>')+(nx?'<small>다음 '+esc(short(nx))+'</small>':''):'<small>'+(data[f.station]?'열차 없음':'—')+'</small>';
+    return '<li class="fav'+(soon?' soon':'')+'" data-id="'+esc(f.id)+'">'+badge(f.line)+'<span class="info"><b>'+esc(f.station)+' · '+esc(f.dir)+'</b><span>'+esc(lineName(f.line))+' '+esc(f.updn)+'</span></span><span class="t">'+right+'</span><span class="act"><button type="button" data-up aria-label="맨 위로">↑</button><button type="button" data-del aria-label="삭제">✕</button></span></li>';
+  }).join(''):'<li class="empty">아직 없어요. 역을 추가하면 첫 번째 역이 위쪽 큰 화면과 위젯에 나와요.</li>';
+  // schedules
+  $('#schs').innerHTML=st.scheds.length?st.scheds.map(s=>'<li class="sch" data-id="'+esc(s.id)+'"><button type="button" class="main" data-edit><b>'+esc(s.start)+' – '+esc(s.end)+'</b><span>'+esc(daysTxt(s.days))+'</span></button><button type="button" class="sw" role="switch" aria-checked="'+!!s.on+'" aria-label="자동 갱신 켜기/끄기" data-tog></button></li>').join(''):'<li class="empty">출퇴근 시간대를 넣어 두면 그 시간에만 자동으로 새로 고쳐요.</li>';
+  const ago=lastFetch?Math.round((now-lastFetch)/1000):null;
+  $('#foot').textContent=(ago===null?'아직 불러오지 않았어요':ago+'초 전에 불러옴')+' · 오늘 조회 '+quota+' / 1,000'+(NA?'':' · 미리보기: 예시 도착 정보');
+}
+function daysTxt(d){const k=[...d].sort().join();return k==='0,1,2,3,4,5,6'?'매일':k==='1,2,3,4,5'?'평일':k==='0,6'?'주말':ORDER.filter(i=>d.includes(i)).map(i=>DOW[i]).join(' ')}
+
+/* ---------- sheets ---------- */
+function open(id){$(id).hidden=false}
+function closeAll(){document.querySelectorAll('.back').forEach(b=>b.hidden=true)}
+document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',closeAll));
+document.querySelectorAll('.back').forEach(b=>b.addEventListener('click',e=>{if(e.target===b)closeAll()}));
+addEventListener('keydown',e=>{if(e.key==='Escape')closeAll()});
+window.__back=()=>{if([...document.querySelectorAll('.back')].some(b=>!b.hidden)){closeAll();return true}return false};
+function toast(m){$('#toast').textContent=m;$('#toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('#toast').hidden=true,3500)}
+
+/* add favorite: look up the station, then pick line + direction */
+$('#add-fav').addEventListener('click',()=>{$('#f-station').value='';$('#f-opts').innerHTML='';$('#f-msg').textContent='';open('#fav-back');setTimeout(()=>$('#f-station').focus(),50)});
+$('#find').addEventListener('submit',async e=>{
+  e.preventDefault();
+  let name=$('#f-station').value.trim().replace(/\s+/g,'');
+  if(name.length>1&&name.endsWith('역'))name=name.slice(0,-1);
+  if(!name){$('#f-msg').textContent='역 이름을 입력하세요';return}
+  if(NA&&!st.key){$('#f-msg').className='msg err';$('#f-msg').textContent='먼저 설정에서 실시간 지하철 인증키를 입력하세요';return}
+  $('#f-msg').className='msg';$('#f-msg').textContent='찾는 중…';$('#f-opts').innerHTML='';
+  const r=await lookup(name);
+  if(!r.ok){$('#f-msg').className='msg err';$('#f-msg').textContent=r.error||'찾지 못했어요';return}
+  const seen=new Map();
+  r.rows.forEach(x=>{const k=x.line+'|'+x.updn+'|'+x.dir;if(!seen.has(k))seen.set(k,x)});
+  const opts=[...seen.values()].sort((a,b)=>a.line-b.line||a.updn.localeCompare(b.updn));
+  if(!opts.length){$('#f-msg').className='msg err';$('#f-msg').textContent='‘'+name+'’역에 지금 운행 중인 열차가 없어요. 역 이름을 확인하거나 운행 시간에 다시 찾아 주세요';return}
+  $('#f-msg').textContent=name+'역 · 타는 방향을 고르세요';
+  $('#f-opts').innerHTML=opts.map((o,i)=>'<button type="button" class="opt" data-i="'+i+'">'+badge(o.line)+'<span><b>'+esc(o.dir)+'</b><small>'+esc(lineName(o.line))+' '+esc(o.updn)+' · 예: '+esc(o.dest)+'행</small></span></button>').join('');
+  $('#f-opts').onclick=ev=>{const b=ev.target.closest('[data-i]');if(!b)return;const o=opts[+b.dataset.i];
+    if(st.favs.some(f=>f.station===name&&f.line==o.line&&f.updn===o.updn&&f.dir===o.dir)){toast('이미 추가된 방향이에요');return}
+    st.favs.push({id:uid(),station:name,line:o.line,updn:o.updn,dir:o.dir});data[name]={at:Date.now(),rows:r.rows};save();closeAll();render();toast(name+'역 '+o.dir+' 추가됨')};
+});
+$('#favs').addEventListener('click',e=>{
+  const li=e.target.closest('.fav');if(!li)return;const i=st.favs.findIndex(f=>f.id===li.dataset.id);if(i<0)return;
+  if(e.target.closest('[data-del]')){st.favs.splice(i,1);save();render()}
+  else if(e.target.closest('[data-up]')&&i>0){st.favs.unshift(st.favs.splice(i,1)[0]);save();render()}
+});
+
+/* schedules */
+$('#chips').innerHTML=ORDER.map(i=>'<input type="checkbox" id="d'+i+'" value="'+i+'"><label for="d'+i+'">'+DOW[i]+'</label>').join('');
+document.querySelectorAll('[data-pre]').forEach(b=>b.addEventListener('click',()=>{const p=b.dataset.pre.split(',').map(Number);ORDER.forEach(i=>$('#d'+i).checked=p.includes(i))}));
+function openSch(s){
+  editing=s?s.id:null;$('#s-msg').textContent='';$('#sch-title').textContent=s?'시간대 편집':'시간대 추가';$('#s-del').hidden=!s;
+  const v=s||{days:[1,2,3,4,5],start:'08:00',end:'08:40'};
+  ORDER.forEach(i=>$('#d'+i).checked=v.days.includes(i));$('#s-start').value=v.start;$('#s-end').value=v.end;open('#sch-back');
+}
+$('#add-sch').addEventListener('click',()=>openSch(null));
+$('#sch-form').addEventListener('submit',e=>{
+  e.preventDefault();
+  const days=ORDER.filter(i=>$('#d'+i).checked),start=$('#s-start').value,end=$('#s-end').value;
+  if(!days.length){$('#s-msg').textContent='요일을 하나 이상 고르세요';return}
+  if(!start||!end){$('#s-msg').textContent='시작과 끝 시간을 입력하세요';return}
+  if(end<=start){$('#s-msg').textContent='끝 시간이 시작보다 늦어야 해요';return}
+  const o={days,start,end,on:true};
+  if(editing)Object.assign(st.scheds.find(s=>s.id===editing),o);else st.scheds.push({id:uid(),...o});
+  st.scheds.sort((a,b)=>a.start.localeCompare(b.start));save();closeAll();render();
+});
+$('#s-del').addEventListener('click',()=>{st.scheds=st.scheds.filter(s=>s.id!==editing);save();closeAll();render()});
+$('#schs').addEventListener('click',e=>{
+  const li=e.target.closest('.sch');if(!li)return;const s=st.scheds.find(x=>x.id===li.dataset.id);if(!s)return;
+  if(e.target.closest('[data-tog]')){s.on=!s.on;save();render()}else if(e.target.closest('[data-edit]'))openSch(s);
+});
+
+/* settings */
+const PERMS=[['notif','알림','남은 시간을 알림과 상단에 보여 줘요'],['exact','정확한 알람','정해진 시간대에 정확히 자동 갱신을 시작해요'],['battery','배터리 최적화 제외','절전 상태에서도 자동 갱신이 멈추지 않아요']];
+function permUI(){
+  if(!NA)return;let p={};try{p=JSON.parse(NA.perms())}catch(e){}
+  $('#perms').innerHTML=PERMS.map(([k,n,d])=>'<div class="tg"><span>'+n+'<small>'+d+'</small></span><button type="button" class="perm'+(p[k]?' ok':'')+'" data-perm="'+k+'">'+(p[k]?'허용됨':'허용하기')+'</button></div>').join('');
+}
+$('#perms').addEventListener('click',e=>{const b=e.target.closest('[data-perm]');if(b&&NA)try{NA.openPerm(b.dataset.perm)}catch(x){}});
+function openSet(){
+  $('#k-key').value=st.key==='sample'?'':st.key;$('#k-key').type='password';$('#k-show').textContent='보기';$('#k-msg').textContent='';
+  $('#o-interval').value=String(st.S.interval);$('#o-notif').checked=!!st.S.notif;$('#o-vib').checked=!!st.S.vib;permUI();open('#set-back');
+}
+$('#open-set').addEventListener('click',openSet);
+$('#keywarn-btn').addEventListener('click',openSet);
+$('#k-show').addEventListener('click',()=>{const k=$('#k-key');k.type=k.type==='password'?'text':'password';$('#k-show').textContent=k.type==='password'?'보기':'숨기기'});
+$('#k-save').addEventListener('click',async()=>{
+  const k=$('#k-key').value.trim();
+  if(!k){$('#k-msg').className='msg err';$('#k-msg').textContent='인증키를 입력하세요';return}
+  st.key=k;save();$('#k-msg').className='msg';$('#k-msg').textContent='확인 중…';
+  const r=await lookup('서울');
+  if(r.ok){$('#k-msg').textContent='저장했어요. 인증키가 정상이에요';refresh(true)}
+  else{$('#k-msg').className='msg err';$('#k-msg').textContent=r.error||'인증키를 확인하지 못했어요'}
+});
+$('#o-interval').addEventListener('change',e=>{st.S.interval=+e.target.value;save()});
+$('#o-notif').addEventListener('change',e=>{st.S.notif=e.target.checked;save()});
+$('#o-vib').addEventListener('change',e=>{st.S.vib=e.target.checked;save()});
+
+/* tools */
+$('#refresh').addEventListener('click',()=>refresh(true));
+$('#track').addEventListener('click',()=>{
+  if(!st.favs.length){toast('먼저 역을 추가하세요');return}
+  if(NA){try{NA.track(15)}catch(e){}}
+  toast('15분 동안 '+st.S.interval+'초마다 새로 고쳐요. 앱을 닫아도 위젯과 알림에 계속 보여요');
+});
+$('#add-widget').addEventListener('click',()=>{
+  if(NA){try{if(!NA.addWidget())toast('홈 화면을 길게 누르고 위젯 > 지하철 도착을 골라 주세요')}catch(e){}}
+  else toast('앱에서는 이 버튼으로 홈 화면에 위젯을 바로 추가해요');
+});
+
+window.__native=()=>{load();permUI();refresh(false)};
+
+/* ---------- loop: tick every second, fetch on the interval while open ---------- */
+load();render();refresh(false);
+setInterval(()=>{
+  if(!document.hidden&&Date.now()-lastFetch>=st.S.interval*1000)refresh(false);
+  render();
+},1000);
+}
+</script>
+</body>
+</html>

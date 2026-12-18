@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">지하철 도착</string>
+    <string name="widget_name">지하철 도착</string>
+    <string name="widget_desc">즐겨찾는 역의 다음 열차까지 남은 시간</string>
+</resources>

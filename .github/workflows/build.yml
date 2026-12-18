@@ -1,0 +1,45 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build release APK
+        run: gradle assembleRelease --no-daemon --stacktrace
+
+      - name: Rename APK
+        run: cp app/build/outputs/apk/release/app-release.apk realtimemetro.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: realtimemetro.apk
+          path: realtimemetro.apk
+
+      - name: Publish to "latest" release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest realtimemetro.apk \
+            --target "${{ github.sha }}" \
+            --title "지하철 도착 최신 빌드" \
+            --notes "휴대폰에서 realtimemetro.apk 를 받아 설치하세요. (빌드 ${{ github.run_number }})"
