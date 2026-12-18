@@ -167,11 +167,54 @@ final class Store {
             }
         }
         sp(c).edit().putLong("last_fetch", now).apply();
+        addEta(c, st, stations, now);
         put(out, "ok", error == null || stations.length() > 0);
         put(out, "stations", stations);
         put(out, "quota", quota(c));
         if (error != null) put(out, "error", error);
         return out;
+    }
+
+    /**
+     * Expected arrival time for each favorite's trains: the real-time countdown when the API gives
+     * seconds ("live"), else the timetable ("table"), else about two minutes per stop ("est").
+     */
+    private static void addEta(Context c, JSONObject st, JSONObject stations, long now) {
+        for (Fav f : favs(st)) {
+            JSONObject e = stations.optJSONObject(f.station);
+            JSONArray rows = e == null ? null : e.optJSONArray("rows");
+            if (rows == null) continue;
+            boolean changed = false;
+            for (int i = 0; i < rows.length(); i++) {
+                JSONObject r = rows.optJSONObject(i);
+                if (r == null || r.optInt("line") != f.line || !f.updn.equals(r.optString("updn"))
+                        || !f.dir.equals(r.optString("dir"))) continue;
+                long at = r.optLong("at");
+                double pos = r.optDouble("pos", -2);
+                long eta = 0;
+                String src = "";
+                if (at > 0) {
+                    eta = at;
+                    src = "live";
+                } else if (pos >= 0) {
+                    // the same train keeps its timetable match between refreshes
+                    long prev = r.optLong("eta");
+                    eta = "table".equals(r.optString("etaSrc")) && prev > now - 60_000 ? prev
+                            : Timetable.eta(c, st, f, r.optString("dest"), pos, now);
+                    src = eta > 0 ? "table" : "";
+                    if (eta == 0) {
+                        eta = now + Math.round(pos * 120_000);
+                        src = "est";
+                    }
+                }
+                if (eta > 0) {
+                    put(r, "eta", eta);
+                    put(r, "etaSrc", src);
+                    changed = true;
+                }
+            }
+            if (changed) putCache(c, f.station, rows);
+        }
     }
 
     private static void put(JSONObject o, String k, Object v) {
@@ -341,9 +384,16 @@ final class Store {
 
     // ---------- trains for a favorite ----------
 
+    /** "14:31 도착", "약 14:34 도착" — the expected arrival as a clock time. */
+    static String etaText(Train t) {
+        if (t == null || t.eta <= 0) return "";
+        String hm = new SimpleDateFormat("HH:mm", Locale.KOREA).format(new Date(t.eta));
+        return ("live".equals(t.etaSrc) ? "" : "약 ") + hm + " 도착";
+    }
+
     static final class Train {
-        String dest, msg, exp, cur;
-        long at;
+        String dest, msg, exp, cur, etaSrc;
+        long at, eta;
         int sec;
         double pos;
         boolean last, est;
@@ -384,6 +434,8 @@ final class Store {
             t.sec = r.optInt("sec");
             t.pos = r.optDouble("pos", -2);
             t.est = r.optBoolean("est");
+            t.eta = r.optLong("eta");
+            t.etaSrc = r.optString("etaSrc");
             out.add(t);
         }
         out.sort((a, b) -> Long.compare(a.at > 0 ? a.at : Long.MAX_VALUE, b.at > 0 ? b.at : Long.MAX_VALUE));

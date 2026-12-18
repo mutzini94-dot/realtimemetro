@@ -203,7 +203,8 @@ public class PollService extends Service {
             if (t == null) {
                 text = "지금 이 방면 열차 정보가 없어요";
             } else {
-                text = t.dest + "행" + (t.last ? " · 막차" : "");
+                String eta = Store.etaText(t);
+                text = (eta.isEmpty() ? "" : eta + " · ") + t.dest + "행" + (t.last ? " · 막차" : "");
                 if (t.at > now) {
                     b.setWhen(t.at).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(true);
                     if (Build.VERSION.SDK_INT >= 36) { // status-bar chip (Live Update)

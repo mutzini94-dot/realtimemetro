@@ -118,6 +118,20 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void checkTimetableKey(String key, String id) {
+            new Thread(() -> {
+                String err = Timetable.check(MainActivity.this, key);
+                JSONObject o = new JSONObject();
+                try {
+                    o.put("ok", err == null);
+                    if (err != null) o.put("error", err);
+                } catch (JSONException ignored) {
+                }
+                reply(id, o);
+            }).start();
+        }
+
+        @JavascriptInterface
         public int quota() {
             return Store.quota(MainActivity.this);
         }

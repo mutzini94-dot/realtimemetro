@@ -219,7 +219,8 @@ public class TrackWidget extends AppWidgetProvider {
             tp.setTypeface(Typeface.DEFAULT);
             tp.setTextSize(10 * s);
             tp.setColor(MUTED);
-            cv.drawText(x.t.dest + "행", rx, y + 16 * s, tp);
+            String eta = Store.etaText(x.t);
+            cv.drawText(x.t.dest + "행" + (eta.isEmpty() ? "" : " · " + eta.replace(" 도착", "")), rx, y + 16 * s, tp);
         }
 
         if (shown.isEmpty()) {

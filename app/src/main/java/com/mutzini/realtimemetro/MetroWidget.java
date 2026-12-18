@@ -129,7 +129,10 @@ public class MetroWidget extends AppWidgetProvider {
             Store.Train t = ts.isEmpty() ? null : ts.get(0);
             Store.Train nx = ts.size() > 1 ? ts.get(1) : null;
             String sub = Store.lineName(f.line) + " " + f.updn;
-            if (t != null) sub = t.dest + "행" + (t.last ? " · 막차" : "");
+            if (t != null) {
+                String eta = Store.etaText(t);
+                sub = (eta.isEmpty() ? "" : eta + " · ") + t.dest + "행" + (t.last ? " · 막차" : "");
+            }
             if (nx != null) {
                 sub += " · 다음 " + (nx.at > 0 ? remainText(nx.at - now) : nx.msg);
             }
