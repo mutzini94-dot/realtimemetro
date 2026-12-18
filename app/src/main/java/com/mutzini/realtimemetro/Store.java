@@ -348,6 +348,11 @@ final class Store {
         double pos;
         boolean last, est;
 
+        /** Red from one stop before: a minute or less left, or at / leaving / entering the previous station. */
+        boolean soon(long now) {
+            return (at > 0 && at - now <= 60_000) || (pos >= 0 && pos <= 1);
+        }
+
         /** Position now: trains with a countdown keep moving toward the station between refreshes. */
         double livePos(long now) {
             if (pos < 0 || at <= 0 || sec <= 0) return pos;

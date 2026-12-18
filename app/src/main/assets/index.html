@@ -69,7 +69,7 @@ header h1{font-size:20px;font-weight:900;margin:0;flex:1;letter-spacing:-.02em}
 .tk-h{display:flex;justify-content:space-between;align-items:baseline;border-bottom:3px solid var(--ink);padding-bottom:6px}
 .tk-h h2{margin:0;font-size:17px;font-weight:900}
 .tk-h span{font-size:12px;color:var(--mut)}
-.tk{position:relative;height:340px;margin-top:6px}
+.tk{position:relative;height:340px;margin-top:6px;transition:height .3s}
 .tk-line{position:absolute;left:24px;width:6px;margin-left:-3px;border-radius:3px}
 .tk-st{position:absolute;left:0;right:0;display:flex;align-items:center;gap:14px;transform:translateY(-50%)}
 .tk-dot{width:22px;height:22px;border-radius:50%;margin-left:13px;flex:none;border:4px solid #fff;box-shadow:0 0 0 2px var(--c)}
@@ -86,7 +86,10 @@ header h1{font-size:20px;font-weight:900;margin:0;flex:1;letter-spacing:-.02em}
 .tk-lb b.m{font-family:"Noto Sans KR",sans-serif;font-stretch:normal;font-size:16px;font-weight:900}
 .tk-lb small{font-size:12px;color:var(--mut)}
 .tk-lb.n1 b{color:#C4500F}
-.tk-more{position:absolute;left:12px;bottom:-4px;font-size:12px;color:var(--mut)}
+.tk-far{position:absolute;left:24px;width:0;margin-left:-3px;border-left:6px dotted}
+.tk-tr.soon div{background:var(--red)}.tk-tr.soon i{border-bottom-color:var(--red)}
+.tk-lb.soon b{color:var(--red)}
+.tk.near{animation:none}
 main .wrap{padding-top:8px;padding-bottom:120px}
 .sh{display:flex;justify-content:space-between;align-items:baseline;border-bottom:3px solid var(--ink);padding:18px 0 6px}
 .sh h2{margin:0;font-size:17px;font-weight:900}
@@ -279,18 +282,21 @@ async function lookup(station){
   return call('lookup',station);
 }
 async function refresh(force){
-  if(busy||!st.favs.length)return;
-  if(NA&&!st.key){render();return}
+  if(busy)return null;
+  if(!st.favs.length)return false;
+  if(NA&&!st.key){render();return false}
+  let ok=true;
   busy=true;$('#refresh').style.opacity=.4;
   try{
     if(!NA){[...new Set(st.favs.map(f=>f.station))].forEach(s=>{data[s]={at:Date.now(),rows:mock(s).rows}});quota+=1}
     else{
       const r=await call('arrivals',force?1:0);
       if(r.ok){data=r.stations||{};quota=r.quota||0}
-      else toast(r.error||'도착 정보를 불러오지 못했어요');
+      else{ok=false;toast(r.error||'도착 정보를 불러오지 못했어요')}
     }
     lastFetch=Date.now();
   }finally{busy=false;$('#refresh').style.opacity=1;render()}
+  return ok;
 }
 
 /* ---------- arrivals ---------- */
@@ -305,6 +311,8 @@ function trains(f){
 const clock=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return pad(Math.floor(s/60))+':'+pad(s%60)};
 const short=t=>t.rem!==null?(t.rem<=0?'도착':clock(t.rem)):(t.msg||'정보 없음');
 const favTitle=f=>f.station+' · '+lineName(f.line);
+// red from one stop before: 1 min left, or the train is at / leaving / entering the previous station
+const isSoon=t=>!!t&&((t.rem!==null&&t.rem<=60000)||(typeof t.pos==='number'&&t.pos>=0&&t.pos<=1));
 
 /* ---------- line graphic: my station on top, earlier stations below, trains moving up ---------- */
 const TRAIN_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="14" rx="3" fill="#fff"/><rect x="7.5" y="5.5" width="9" height="5" rx="1" fill="#F26B1D"/><circle cx="9" cy="14" r="1.2" fill="#F26B1D"/><circle cx="15" cy="14" r="1.2" fill="#F26B1D"/><path d="M8.5 19l-2 2.5M15.5 19l2 2.5" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>';
@@ -325,18 +333,21 @@ function drawTrack(f,now){
     if(t.est&&!k&&t.cur){const r=Math.max(1,Math.round(p));if(!names[r])names[r]=t.cur}
     return {...t,p};
   });
-  const far=Math.max(0,...shown.map(t=>t.p));
-  const N=Math.min(6,Math.max(3,Math.ceil(far)));
-  const H=340,top=26,bot=22,y=p=>top+Math.min(p,N)*(H-top-bot)/N;
-  let h='<div class="tk-line" style="top:'+top+'px;height:'+(H-top-bot)+'px;background:'+color+'"></div>';
+  const MAXN=6,near=shown.filter(t=>t.p<=MAXN),hasFar=shown.some(t=>t.p>MAXN);
+  const N=Math.min(MAXN,Math.max(3,Math.ceil(Math.max(0,...near.map(t=>t.p)))));
+  const top=26,span=292,farGap=hasFar?70:0,H=top+span+22+farGap;
+  const y=p=>p>MAXN?top+span+farGap-4:top+Math.min(p,N)*span/N;
+  $('#tk').style.height=H+'px';
+  let h='<div class="tk-line" style="top:'+top+'px;height:'+span+'px;background:'+color+'"></div>';
+  if(hasFar)h+='<div class="tk-far" style="top:'+(top+span+14)+'px;height:'+(farGap-30)+'px;border-color:'+color+'"></div>';
   h+='<div class="tk-st me" style="top:'+y(0)+'px;--c:'+color+'"><span class="tk-dot" style="background:'+color+'"></span><b>'+esc(f.station)+'</b><span>'+esc(f.dir)+'</span></div>';
   for(let k=1;k<=N;k++)h+='<div class="tk-st" style="top:'+y(k)+'px;--c:'+color+'"><span class="tk-dot" style="background:'+color+'"></span><span>'+esc(names[k]||k+'정거장 전')+'</span></div>';
   shown.forEach((t,i)=>{
-    h+='<div class="tk-tr n'+(i+1)+'" style="top:'+y(t.p)+'px"><i></i><div>'+TRAIN_SVG+'</div></div>';
+    const red=i===0&&isSoon(t)?' soon':'';
+    h+='<div class="tk-tr n'+(i+1)+red+'" style="top:'+y(t.p)+'px"><i></i><div>'+TRAIN_SVG+'</div></div>';
     const lbl=t.rem!==null?(t.rem<=0?'<b class="m">도착</b>':'<b>'+clock(t.rem)+'</b>'):'<b class="m">'+esc(t.msg)+'</b>';
-    h+='<div class="tk-lb n'+(i+1)+'" style="top:'+y(t.p)+'px">'+lbl+'<small>'+esc(t.dest)+'행'+(t.last?' · 막차':'')+'</small></div>';
+    h+='<div class="tk-lb n'+(i+1)+red+'" style="top:'+y(t.p)+'px">'+lbl+'<small>'+esc(t.dest)+'행'+(t.last?' · 막차':'')+'</small></div>';
   });
-  if(far>N)h+='<div class="tk-more">↓ 더 먼 곳에 열차가 있어요</div>';
   $('#tk').innerHTML=h;
   $('#tk-note').textContent=shown.some(t=>t.est)?'정거장 위치는 남은 시간으로 추정한 값이 섞여 있어요':'';
   $('#tk').setAttribute('aria-label',f.station+'역 '+f.dir+' 열차 위치: '+shown.map(t=>(t.rem!==null&&t.rem>0?clock(t.rem)+' 후':t.msg)).join(', '));
@@ -356,7 +367,7 @@ function render(){
     if(!t){n.textContent=data[f0.station]?'열차 없음':'--:--';n.className=data[f0.station]?'tnum msg':'tnum';$('#h-sub').textContent=data[f0.station]?'지금 이 방면 열차 정보가 없어요':'새로 고침을 눌러 도착 정보를 불러오세요'}
     else{
       n.textContent=short(t);n.className='tnum'+(t.rem===null||t.rem<=0?' msg':'');
-      const soon=t.rem!==null&&t.rem<=60000;hero.classList.toggle('soon',soon);
+      const soon=isSoon(t);hero.classList.toggle('soon',soon);
       $('#h-sub').textContent=t.dest+'행'+(t.exp&&t.exp!=='일반'?' · '+t.exp:'')+(t.last?' · 막차':'')+(t.rem===null?'':t.rem<=0?' · 지금 들어와요':soon?' · 곧 도착':' · 도착까지');
     }
     const nx=ts[1];$('#h-next').hidden=!nx;if(nx)$('#h-next-v').textContent=short(nx)+(nx.rem!==null&&nx.rem>0?' 후':'');
@@ -364,7 +375,7 @@ function render(){
   drawTrack(f0,now);
   // favorites
   $('#favs').innerHTML=st.favs.length?st.favs.map(f=>{
-    const ts=trains(f),t=ts[0],nx=ts[1],soon=t&&t.rem!==null&&t.rem<=60000;
+    const ts=trains(f),t=ts[0],nx=ts[1],soon=isSoon(t);
     const right=t?(t.rem!==null&&t.rem>0?'<span class="tnum">'+clock(t.rem)+'</span>':'<span class="m">'+esc(short(t))+'</span>')+(nx?'<small>다음 '+esc(short(nx))+'</small>':''):'<small>'+(data[f.station]?'열차 없음':'—')+'</small>';
     return '<li class="fav'+(soon?' soon':'')+'" data-id="'+esc(f.id)+'">'+badge(f.line)+'<span class="info"><b>'+esc(f.station)+' · '+esc(f.dir)+'</b><span>'+esc(lineName(f.line))+' '+esc(f.updn)+'</span></span><span class="t">'+right+'</span><span class="act"><button type="button" data-up aria-label="맨 위로">↑</button><button type="button" data-del aria-label="삭제">✕</button></span></li>';
   }).join(''):'<li class="empty">아직 없어요. 역을 추가하면 첫 번째 역이 위쪽 큰 화면과 위젯에 나와요.</li>';
@@ -463,7 +474,12 @@ $('#o-notif').addEventListener('change',e=>{st.S.notif=e.target.checked;save()})
 $('#o-vib').addEventListener('change',e=>{st.S.vib=e.target.checked;save()});
 
 /* tools */
-$('#refresh').addEventListener('click',()=>refresh(true));
+$('#refresh').addEventListener('click',async()=>{
+  if(!st.favs.length){toast('먼저 역을 추가하세요');return}
+  const r=await refresh(true);
+  if(r===null)toast('지금 불러오는 중이에요');
+  else if(r){const d=new Date();toast('새로 고쳤어요 · '+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds()))}
+});
 $('#track').addEventListener('click',()=>{
   if(!st.favs.length){toast('먼저 역을 추가하세요');return}
   if(NA){try{NA.track(15)}catch(e){}}

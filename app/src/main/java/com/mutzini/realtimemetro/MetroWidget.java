@@ -6,9 +6,12 @@ import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.view.View;
 import android.widget.RemoteViews;
+import android.widget.Toast;
 
 import org.json.JSONObject;
 
@@ -46,8 +49,13 @@ public class MetroWidget extends AppWidgetProvider {
             final Context app = c.getApplicationContext();
             new Thread(() -> {
                 try {
-                    Store.arrivals(app, 5_000);
+                    JSONObject r = Store.arrivals(app, 5_000);
                     update(app);
+                    String msg;
+                    if (Store.favs(Store.state(app)).isEmpty()) msg = "앱을 열어 즐겨찾는 역을 추가하세요";
+                    else if (r.has("error")) msg = r.optString("error");
+                    else msg = "새로 고쳤어요 · " + new SimpleDateFormat("HH:mm:ss", Locale.KOREA).format(new Date());
+                    new Handler(Looper.getMainLooper()).post(() -> Toast.makeText(app, msg, Toast.LENGTH_SHORT).show());
                 } finally {
                     pr.finish();
                 }
@@ -105,7 +113,7 @@ public class MetroWidget extends AppWidgetProvider {
                 long base = SystemClock.elapsedRealtime() + (t.at - now);
                 v.setChronometer(CD[i], base, null, true);
                 v.setChronometerCountDown(CD[i], true);
-                v.setTextColor(CD[i], t.at - now <= 60_000 ? 0xFFE4002B : 0xFF111111);
+                v.setTextColor(CD[i], t.soon(now) ? 0xFFE4002B : 0xFF111111);
                 v.setViewVisibility(CD[i], View.VISIBLE);
                 v.setViewVisibility(MSG[i], View.GONE);
             } else {
@@ -113,8 +121,7 @@ public class MetroWidget extends AppWidgetProvider {
                 v.setViewVisibility(MSG[i], View.VISIBLE);
                 v.setTextViewText(MSG[i], t != null ? (t.at > 0 ? "도착" : t.msg)
                         : (cache.has(f.station) ? "열차 없음" : "—"));
-                v.setTextColor(MSG[i], t != null && (t.at > 0 || "도착".equals(t.msg) || "진입".equals(t.msg))
-                        ? 0xFFE4002B : 0xFF111111);
+                v.setTextColor(MSG[i], t != null && (t.at > 0 || t.soon(now)) ? 0xFFE4002B : 0xFF111111);
             }
         }
 

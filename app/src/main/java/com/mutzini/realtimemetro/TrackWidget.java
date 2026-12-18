@@ -145,11 +145,25 @@ public class TrackWidget extends AppWidgetProvider {
             shown.add(x);
             far = Math.max(far, pos);
         }
-        int n = (int) Math.min(5, Math.max(3, Math.ceil(far)));
-        if (H < 230 * s) n = Math.min(n, 3);
+        final int maxN = H < 230 * s ? 3 : 5;
+        double nearFar = 0;
+        boolean hasFar = false;
+        for (Shown x : shown) {
+            if (x.p > maxN) hasFar = true;
+            else nearFar = Math.max(nearFar, x.p);
+        }
+        int n = (int) Math.min(maxN, Math.max(3, Math.ceil(nearFar)));
 
-        float trackX = 30 * s, top = 80 * s, bottom = H - 20 * s;
+        float trackX = 30 * s, top = 80 * s;
+        float farZone = hasFar ? 50 * s : 0;
+        float bottom = H - 20 * s - farZone;
         float step = (bottom - top) / n;
+        if (hasFar) { // dotted line toward the trains that are further away
+            p.setColor(color);
+            for (float yy = bottom + 12 * s; yy < bottom + farZone - 16 * s; yy += 9 * s) {
+                cv.drawCircle(trackX, yy, 2.6f * s, p);
+            }
+        }
 
         // the line
         p.setColor(color);
@@ -178,8 +192,9 @@ public class TrackWidget extends AppWidgetProvider {
         // trains, farthest first so the nearest is drawn on top
         for (int i = shown.size() - 1; i >= 0; i--) {
             Shown x = shown.get(i);
-            float y = top + (float) Math.min(x.p, n) * step;
-            int fill = i == 0 ? ORANGE : GREY;
+            float y = x.p > maxN ? bottom + farZone - 2 * s : top + (float) Math.min(x.p, n) * step;
+            boolean red = i == 0 && x.t.soon(now);
+            int fill = red ? 0xFFE4002B : (i == 0 ? ORANGE : GREY);
             drawTrain(cv, p, s, trackX, y, fill);
             // label at the right
             tp.setTextAlign(Paint.Align.RIGHT);
@@ -190,7 +205,7 @@ public class TrackWidget extends AppWidgetProvider {
             boolean num = x.t.at > now;
             tp.setTypeface(Typeface.create("sans-serif-condensed", Typeface.BOLD));
             tp.setTextSize((num ? 20 : 14) * s);
-            tp.setColor(i == 0 ? 0xFFC4500F : INK);
+            tp.setColor(red ? 0xFFE4002B : (i == 0 ? 0xFFC4500F : INK));
             float bw = tp.measureText(big);
             p.setColor(0xEEFFFFFF);
             cv.drawRect(rx - bw - 6 * s, y - 14 * s, rx + 2 * s, y + 18 * s, p);
@@ -206,11 +221,6 @@ public class TrackWidget extends AppWidgetProvider {
             tp.setTextSize(12 * s);
             tp.setColor(MUTED);
             cv.drawText(cache.has(f.station) ? "지금 이 방면 열차 정보가 없어요" : "", trackX + 22 * s, top + step * 0.5f, tp);
-        } else if (far > n) {
-            tp.setTextAlign(Paint.Align.LEFT);
-            tp.setTextSize(10 * s);
-            tp.setColor(MUTED);
-            cv.drawText("↓ 더 먼 곳에 열차", trackX + 22 * s, bottom + 14 * s, tp);
         }
         return bmp;
     }
