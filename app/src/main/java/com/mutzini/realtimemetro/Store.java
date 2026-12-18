@@ -197,6 +197,33 @@ final class Store {
         return PAREN.matcher(msg).replaceAll("").trim();
     }
 
+    /**
+     * How many stops away the train is (fractions while it moves between stations),
+     * -1 when it already left this station, -2 when unknown.
+     */
+    static double position(String code, String msg2, int sec) {
+        switch (code == null ? "" : code) {
+            case "1": return 0;      // 도착
+            case "0": return 0.25;   // 진입
+            case "2": return -1;     // 출발
+            case "3": return 0.6;    // 전역 출발
+            case "4": return 0.85;   // 전역 진입
+            case "5": return 1;      // 전역 도착
+            default:
+        }
+        if (msg2 != null) {
+            Matcher m = NTH.matcher(msg2);
+            if (m.find()) {
+                try {
+                    return Integer.parseInt(m.group(1));
+                } catch (NumberFormatException ignored) {
+                }
+            }
+        }
+        if (sec > 0) return sec / 120.0; // about two minutes between stations
+        return -2;
+    }
+
     private static long parseSeoul(String s) {
         try {
             SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US);
@@ -264,6 +291,10 @@ final class Store {
                     o.put("code", arvlCd);
                     o.put("exp", r.optString("btrainSttus"));
                     o.put("last", "1".equals(r.optString("lstcarAt")));
+                    o.put("cur", r.optString("arvlMsg3"));
+                    o.put("sec", sec);
+                    o.put("pos", position(arvlCd, r.optString("arvlMsg2"), sec));
+                    o.put("est", !arvlCd.matches("[0-5]") && !NTH.matcher(r.optString("arvlMsg2")).find());
                     rows.put(o);
                 }
             }
@@ -311,9 +342,18 @@ final class Store {
     // ---------- trains for a favorite ----------
 
     static final class Train {
-        String dest, msg, exp;
+        String dest, msg, exp, cur;
         long at;
-        boolean last;
+        int sec;
+        double pos;
+        boolean last, est;
+
+        /** Position now: trains with a countdown keep moving toward the station between refreshes. */
+        double livePos(long now) {
+            if (pos < 0 || at <= 0 || sec <= 0) return pos;
+            double f = Math.max(0, Math.min(1, (at - now) / (sec * 1000.0)));
+            return pos * f;
+        }
     }
 
     /** Matching trains for a favorite, soonest first (those with seconds before those with only a message). */
@@ -335,6 +375,10 @@ final class Store {
             t.msg = r.optString("msg");
             t.exp = r.optString("exp");
             t.last = r.optBoolean("last");
+            t.cur = r.optString("cur");
+            t.sec = r.optInt("sec");
+            t.pos = r.optDouble("pos", -2);
+            t.est = r.optBoolean("est");
             out.add(t);
         }
         out.sort((a, b) -> Long.compare(a.at > 0 ? a.at : Long.MAX_VALUE, b.at > 0 ? b.at : Long.MAX_VALUE));

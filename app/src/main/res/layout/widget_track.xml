@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/t_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/t_img"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="열차 위치"
+        android:scaleType="fitXY" />
+
+    <ImageView
+        android:id="@+id/t_refresh"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:layout_gravity="top|end"
+        android:layout_marginTop="2dp"
+        android:layout_marginEnd="2dp"
+        android:contentDescription="새로 고침"
+        android:padding="9dp"
+        android:src="@drawable/ic_refresh" />
+</FrameLayout>

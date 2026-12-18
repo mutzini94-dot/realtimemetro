@@ -3,4 +3,6 @@
     <string name="app_name">지하철 도착</string>
     <string name="widget_name">지하철 도착</string>
     <string name="widget_desc">즐겨찾는 역의 다음 열차까지 남은 시간</string>
+    <string name="track_name">지하철 열차 위치</string>
+    <string name="track_desc">내 역으로 오는 열차가 몇 정거장 전에 있는지 노선 그림으로 보여 줘요</string>
 </resources>

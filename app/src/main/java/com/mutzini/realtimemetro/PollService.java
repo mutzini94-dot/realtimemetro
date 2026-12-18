@@ -38,6 +38,14 @@ public class PollService extends Service {
     private PowerManager.WakeLock wl;
     private long buzzedFor;
     private final Runnable tick = this::poll;
+    // between refreshes, redraw the line widget so the trains keep moving (no network)
+    private final Runnable redraw = new Runnable() {
+        @Override
+        public void run() {
+            TrackWidget.update(PollService.this);
+            h.postDelayed(this, 5_000);
+        }
+    };
 
     // ---------- scheduling ----------
 
@@ -102,6 +110,8 @@ public class PollService extends Service {
         }
         h.removeCallbacks(tick);
         h.post(tick);
+        h.removeCallbacks(redraw);
+        h.postDelayed(redraw, 5_000);
         return START_NOT_STICKY;
     }
 

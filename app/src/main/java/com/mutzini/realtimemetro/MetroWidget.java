@@ -62,6 +62,7 @@ public class MetroWidget extends AppWidgetProvider {
 
     /** Redraws every widget from the cache. Cheap: no network. */
     static void update(Context c) {
+        TrackWidget.update(c);
         AppWidgetManager m = AppWidgetManager.getInstance(c);
         int[] ids = m.getAppWidgetIds(new ComponentName(c, MetroWidget.class));
         if (ids == null || ids.length == 0) return;

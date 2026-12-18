@@ -65,6 +65,28 @@ header h1{font-size:20px;font-weight:900;margin:0;flex:1;letter-spacing:-.02em}
 </div></section>
 
 <style>
+#track .wrap{padding-top:16px;padding-bottom:8px}
+.tk-h{display:flex;justify-content:space-between;align-items:baseline;border-bottom:3px solid var(--ink);padding-bottom:6px}
+.tk-h h2{margin:0;font-size:17px;font-weight:900}
+.tk-h span{font-size:12px;color:var(--mut)}
+.tk{position:relative;height:340px;margin-top:6px}
+.tk-line{position:absolute;left:24px;width:6px;margin-left:-3px;border-radius:3px}
+.tk-st{position:absolute;left:0;right:0;display:flex;align-items:center;gap:14px;transform:translateY(-50%)}
+.tk-dot{width:22px;height:22px;border-radius:50%;margin-left:13px;flex:none;border:4px solid #fff;box-shadow:0 0 0 2px var(--c)}
+.tk-st.me .tk-dot{width:30px;height:30px;margin-left:9px;border-width:6px}
+.tk-st b{font-size:19px;font-weight:900}
+.tk-st span{font-size:15px;color:var(--mut);font-weight:700}
+.tk-tr{position:absolute;left:24px;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;transition:top .9s linear;z-index:2}
+.tk-tr i{display:block;width:0;height:0;border:8px solid transparent;border-bottom:10px solid #F26B1D;border-top:0;margin-bottom:-1px}
+.tk-tr div{width:34px;height:40px;border-radius:8px;background:#F26B1D;display:grid;place-items:center;box-shadow:0 2px 6px #0003}
+.tk-tr svg{width:22px;height:22px}
+.tk-tr.n2 div,.tk-tr.n3 div{background:#9AA0A6}.tk-tr.n2 i,.tk-tr.n3 i{border-bottom-color:#9AA0A6}
+.tk-lb{position:absolute;right:0;transform:translateY(-50%);text-align:right;z-index:2;background:var(--bg);padding-left:8px}
+.tk-lb b{display:block;font-family:var(--num);font-weight:800;font-stretch:112%;font-variant-numeric:tabular-nums;font-size:24px;line-height:1}
+.tk-lb b.m{font-family:"Noto Sans KR",sans-serif;font-stretch:normal;font-size:16px;font-weight:900}
+.tk-lb small{font-size:12px;color:var(--mut)}
+.tk-lb.n1 b{color:#C4500F}
+.tk-more{position:absolute;left:12px;bottom:-4px;font-size:12px;color:var(--mut)}
 main .wrap{padding-top:8px;padding-bottom:120px}
 .sh{display:flex;justify-content:space-between;align-items:baseline;border-bottom:3px solid var(--ink);padding:18px 0 6px}
 .sh h2{margin:0;font-size:17px;font-weight:900}
@@ -96,6 +118,11 @@ main .wrap{padding-top:8px;padding-bottom:120px}
 .tools button.pri{background:var(--ink);color:var(--bg)}
 .foot{font-size:13px;color:var(--mut);margin-top:16px}
 </style>
+<section id="track" hidden><div class="wrap">
+  <div class="tk-h"><h2>열차 위치</h2><span id="tk-note"></span></div>
+  <div class="tk" id="tk" role="img" aria-label="열차 위치"></div>
+</div></section>
+
 <main><div class="wrap">
   <div class="sh"><h2>즐겨찾는 역</h2><button type="button" id="add-fav">+ 역 추가</button></div>
   <ul class="list" id="favs"></ul>
@@ -242,7 +269,8 @@ function call(method,...args){return new Promise(res=>{const id=uid();cbs[id]=re
 /* browser preview: made-up arrivals so the screen can be tried */
 function mock(station){
   const now=Date.now(),seed=[...station].reduce((a,c)=>a+c.charCodeAt(0),0);
-  const mk=(line,updn,dir,dest,offs)=>offs.map((o,i)=>({line,updn,dir,dest,at:o>0?now+o*1000:0,msg:o>0?'':['전역 도착','2정거장 전'][i%2],code:o>0?'99':'5',exp:'일반',last:false}));
+  const prev=['역삼','선릉','삼성','종합운동장','잠실새내','잠실'];
+  const mk=(line,updn,dir,dest,offs)=>offs.map((o,i)=>{const pos=o>0?o/120:(i?2:1);return {line,updn,dir,dest,at:o>0?now+o*1000:0,sec:o>0?o:0,pos,est:o>0,cur:prev[Math.min(prev.length-1,Math.max(0,Math.round(pos)-1))],msg:o>0?'':['전역 도착','2정거장 전'][i%2],code:o>0?'99':'5',exp:'일반',last:false}});
   const a=(seed%90)+40;
   return {ok:true,rows:[...mk(1002,'내선','교대방면','성수',[a,a+330]),...mk(1002,'외선','역삼방면','성수',[a+140,a+520]),...mk(1077,'하행','양재방면','광교',[a+60,a+600]),...mk(1077,'상행','신논현방면','신사',[0,0])]};
 }
@@ -278,6 +306,42 @@ const clock=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return pad(Math.floor(s/
 const short=t=>t.rem!==null?(t.rem<=0?'도착':clock(t.rem)):(t.msg||'정보 없음');
 const favTitle=f=>f.station+' · '+lineName(f.line);
 
+/* ---------- line graphic: my station on top, earlier stations below, trains moving up ---------- */
+const TRAIN_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="14" rx="3" fill="#fff"/><rect x="7.5" y="5.5" width="9" height="5" rx="1" fill="#F26B1D"/><circle cx="9" cy="14" r="1.2" fill="#F26B1D"/><circle cx="15" cy="14" r="1.2" fill="#F26B1D"/><path d="M8.5 19l-2 2.5M15.5 19l2 2.5" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>';
+function livePos(t,now){if(t.pos<0||!t.at||!t.sec)return t.pos;const f=Math.max(0,Math.min(1,(t.at-now)/(t.sec*1000)));return t.pos*f}
+function drawTrack(f,now){
+  const sec=$('#track');
+  if(!f||!data[f.station]){sec.hidden=true;return}
+  sec.hidden=false;
+  const color=(LINES[f.line]||[0,'#555'])[1];
+  const ts=trains(f).filter(t=>typeof t.pos==='number'&&t.pos>=0);
+  // station names we can tell from the trains' current positions
+  const names={};
+  ts.forEach(t=>{if(!t.est&&Number.isInteger(t.pos)&&t.pos>0&&t.cur)names[t.pos]=t.cur});
+  const shown=ts.slice(0,3).map(t=>{
+    let p=livePos(t,now);
+    const k=Object.keys(names).find(k=>names[k]===t.cur);
+    if(t.est&&k)p=Math.min(+k,Math.max(+k-1,p)); // snap estimated trains to the station we know they are at
+    if(t.est&&!k&&t.cur){const r=Math.max(1,Math.round(p));if(!names[r])names[r]=t.cur}
+    return {...t,p};
+  });
+  const far=Math.max(0,...shown.map(t=>t.p));
+  const N=Math.min(6,Math.max(3,Math.ceil(far)));
+  const H=340,top=26,bot=22,y=p=>top+Math.min(p,N)*(H-top-bot)/N;
+  let h='<div class="tk-line" style="top:'+top+'px;height:'+(H-top-bot)+'px;background:'+color+'"></div>';
+  h+='<div class="tk-st me" style="top:'+y(0)+'px;--c:'+color+'"><span class="tk-dot" style="background:'+color+'"></span><b>'+esc(f.station)+'</b><span>'+esc(f.dir)+'</span></div>';
+  for(let k=1;k<=N;k++)h+='<div class="tk-st" style="top:'+y(k)+'px;--c:'+color+'"><span class="tk-dot" style="background:'+color+'"></span><span>'+esc(names[k]||k+'정거장 전')+'</span></div>';
+  shown.forEach((t,i)=>{
+    h+='<div class="tk-tr n'+(i+1)+'" style="top:'+y(t.p)+'px"><i></i><div>'+TRAIN_SVG+'</div></div>';
+    const lbl=t.rem!==null?(t.rem<=0?'<b class="m">도착</b>':'<b>'+clock(t.rem)+'</b>'):'<b class="m">'+esc(t.msg)+'</b>';
+    h+='<div class="tk-lb n'+(i+1)+'" style="top:'+y(t.p)+'px">'+lbl+'<small>'+esc(t.dest)+'행'+(t.last?' · 막차':'')+'</small></div>';
+  });
+  if(far>N)h+='<div class="tk-more">↓ 더 먼 곳에 열차가 있어요</div>';
+  $('#tk').innerHTML=h;
+  $('#tk-note').textContent=shown.some(t=>t.est)?'정거장 위치는 남은 시간으로 추정한 값이 섞여 있어요':'';
+  $('#tk').setAttribute('aria-label',f.station+'역 '+f.dir+' 열차 위치: '+shown.map(t=>(t.rem!==null&&t.rem>0?clock(t.rem)+' 후':t.msg)).join(', '));
+}
+
 /* ---------- render ---------- */
 function render(){
   const now=Date.now();
@@ -297,6 +361,7 @@ function render(){
     }
     const nx=ts[1];$('#h-next').hidden=!nx;if(nx)$('#h-next-v').textContent=short(nx)+(nx.rem!==null&&nx.rem>0?' 후':'');
   }
+  drawTrack(f0,now);
   // favorites
   $('#favs').innerHTML=st.favs.length?st.favs.map(f=>{
     const ts=trains(f),t=ts[0],nx=ts[1],soon=t&&t.rem!==null&&t.rem<=60000;
