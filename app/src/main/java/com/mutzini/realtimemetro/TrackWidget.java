@@ -33,7 +33,8 @@ import java.util.Map;
  * and the coming trains as icons at their position, pointing up toward my station.
  */
 public class TrackWidget extends AppWidgetProvider {
-    private static final int ORANGE = 0xFFF26B1D, GREY = 0xFF9AA0A6, INK = 0xFF111111, MUTED = 0xFF5F6368;
+    private static final int ORANGE = 0xFFF26B1D, GREY = 0xFF8D8B8D, INK = 0xFF1D1C1D, MUTED = 0xFF616061,
+            AUB = 0xFF3F0E40, RED = 0xFFE01E5A;
 
     @Override
     public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
@@ -92,27 +93,32 @@ public class TrackWidget extends AppWidgetProvider {
         JSONObject cache = Store.cache(c);
         long now = System.currentTimeMillis();
 
-        // header: line badge, station and direction, time of data
+        // purple header band: line badge and direction, then the time of data under it
+        p.setColor(AUB);
+        cv.save();
+        cv.clipRect(0, 0, W, 42 * s);
+        cv.drawRoundRect(new RectF(0, 0, W, 42 * s + 24 * s), 20 * s, 20 * s, p);
+        cv.restore();
         p.setColor(color);
-        RectF badge = new RectF(14 * s, 14 * s, 14 * s + 28 * s, 14 * s + 26 * s);
+        RectF badge = new RectF(12 * s, 10 * s, 12 * s + 24 * s, 10 * s + 22 * s);
         cv.drawRoundRect(badge, 6 * s, 6 * s, p);
-        tp.setColor(Color.WHITE);
+        tp.setColor(MetroWidget.light(f.line) ? INK : Color.WHITE);
         tp.setTypeface(Typeface.DEFAULT_BOLD);
         tp.setTextSize(12 * s);
         tp.setTextAlign(Paint.Align.CENTER);
         cv.drawText(Store.lineShort(f.line), badge.centerX(), badge.centerY() - (tp.ascent() + tp.descent()) / 2, tp);
         tp.setTextAlign(Paint.Align.LEFT);
-        tp.setColor(INK);
-        tp.setTextSize(14 * s);
+        tp.setColor(Color.WHITE);
+        tp.setTextSize(13 * s);
         float hx = badge.right + 8 * s;
         String head = TextUtils.ellipsize(f.dir, tp, W - hx - 44 * s, TextUtils.TruncateAt.END).toString();
-        cv.drawText(head, hx, 32 * s, tp);
+        cv.drawText(head, hx, badge.centerY() - (tp.ascent() + tp.descent()) / 2, tp);
         long last = Store.lastFetch(c);
         tp.setTypeface(Typeface.DEFAULT);
         tp.setColor(MUTED);
         tp.setTextSize(11 * s);
         cv.drawText(last == 0 ? "새로 고침을 눌러 주세요"
-                : new SimpleDateFormat("HH:mm:ss", Locale.KOREA).format(new Date(last)) + " 기준", 14 * s, 54 * s, tp);
+                : new SimpleDateFormat("HH:mm:ss", Locale.KOREA).format(new Date(last)) + " 기준", 14 * s, 60 * s, tp);
 
         // trains and the station names they tell us
         List<Store.Train> ts = Store.trains(cache, f);
@@ -154,7 +160,7 @@ public class TrackWidget extends AppWidgetProvider {
         }
         int n = (int) Math.min(maxN, Math.max(3, Math.ceil(nearFar)));
 
-        float trackX = 30 * s, top = 80 * s;
+        float trackX = 30 * s, top = 86 * s;
         float farZone = hasFar ? 50 * s : 0;
         float bottom = H - 20 * s - farZone;
         float step = (bottom - top) / n;
@@ -194,7 +200,7 @@ public class TrackWidget extends AppWidgetProvider {
             Shown x = shown.get(i);
             float y = x.p > maxN ? bottom + farZone - 2 * s : top + (float) Math.min(x.p, n) * step;
             boolean red = i == 0 && x.t.soon(now);
-            int fill = red ? 0xFFE4002B : (i == 0 ? ORANGE : GREY);
+            int fill = red ? RED : (i == 0 ? ORANGE : GREY);
             drawTrain(cv, p, s, trackX, y, fill);
             // label at the right
             tp.setTextAlign(Paint.Align.RIGHT);
@@ -205,7 +211,7 @@ public class TrackWidget extends AppWidgetProvider {
             boolean num = x.t.at > now;
             tp.setTypeface(Typeface.create("sans-serif-condensed", Typeface.BOLD));
             tp.setTextSize((num ? 20 : 14) * s);
-            tp.setColor(red ? 0xFFE4002B : (i == 0 ? 0xFFC4500F : INK));
+            tp.setColor(red ? RED : (i == 0 ? 0xFFC4500F : INK));
             float bw = tp.measureText(big);
             p.setColor(0xEEFFFFFF);
             cv.drawRect(rx - bw - 6 * s, y - 14 * s, rx + 2 * s, y + 18 * s, p);
@@ -225,19 +231,13 @@ public class TrackWidget extends AppWidgetProvider {
         return bmp;
     }
 
-    /** Orange box with a small train front, and an arrow pointing up toward my station. */
+    /** Rounded-square avatar with a small white train front, ringed in white so it sits on the line. */
     private static void drawTrain(Canvas cv, Paint p, float s, float x, float y, int fill) {
-        float w = 26 * s, h = 30 * s;
-        p.setColor(0x33000000);
-        cv.drawRoundRect(new RectF(x - w / 2, y - h / 2 + 2 * s, x + w / 2, y + h / 2 + 2 * s), 7 * s, 7 * s, p);
+        float w = 30 * s;
+        p.setColor(Color.WHITE);
+        cv.drawRoundRect(new RectF(x - w / 2 - 3 * s, y - w / 2 - 3 * s, x + w / 2 + 3 * s, y + w / 2 + 3 * s), 9 * s, 9 * s, p);
         p.setColor(fill);
-        cv.drawRoundRect(new RectF(x - w / 2, y - h / 2, x + w / 2, y + h / 2), 7 * s, 7 * s, p);
-        Path a = new Path();
-        a.moveTo(x, y - h / 2 - 9 * s);
-        a.lineTo(x - 7 * s, y - h / 2 + 1 * s);
-        a.lineTo(x + 7 * s, y - h / 2 + 1 * s);
-        a.close();
-        cv.drawPath(a, p);
+        cv.drawRoundRect(new RectF(x - w / 2, y - w / 2, x + w / 2, y + w / 2), 7 * s, 7 * s, p);
         p.setColor(Color.WHITE);
         cv.drawRoundRect(new RectF(x - 8 * s, y - 10 * s, x + 8 * s, y + 6 * s), 3 * s, 3 * s, p);
         p.setColor(fill);

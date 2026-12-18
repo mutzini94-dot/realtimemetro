@@ -5,23 +5,34 @@
     android:layout_height="match_parent"
     android:background="@drawable/widget_bg"
     android:orientation="vertical"
-    android:paddingLeft="14dp"
-    android:paddingTop="10dp"
-    android:paddingRight="8dp"
-    android:paddingBottom="10dp">
+    android:paddingBottom="8dp">
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="42dp"
+        android:background="@drawable/widget_head"
         android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:orientation="horizontal"
+        android:paddingLeft="14dp"
+        android:paddingRight="2dp">
+
+        <TextView
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:background="@drawable/badge_bg"
+            android:gravity="center"
+            android:text="지"
+            android:textColor="#3F0E40"
+            android:textSize="12sp"
+            android:textStyle="bold" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginLeft="8dp"
             android:text="지하철 도착"
-            android:textColor="#111111"
-            android:textSize="13sp"
+            android:textColor="#FFFFFF"
+            android:textSize="14sp"
             android:textStyle="bold" />
 
         <TextView
@@ -31,7 +42,8 @@
             android:layout_marginLeft="8dp"
             android:layout_weight="1"
             android:maxLines="1"
-            android:textColor="#5F6368"
+            android:ellipsize="end"
+            android:textColor="#E2D6E2"
             android:textSize="12sp" />
 
         <ImageView
@@ -39,8 +51,8 @@
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:contentDescription="새로 고침"
-            android:padding="9dp"
-            android:src="@drawable/ic_refresh" />
+            android:padding="10dp"
+            android:src="@drawable/ic_refresh_white" />
     </LinearLayout>
 
     <TextView
@@ -49,8 +61,9 @@
         android:layout_height="0dp"
         android:layout_weight="1"
         android:gravity="center_vertical"
+        android:paddingLeft="14dp"
         android:text="앱을 열어 즐겨찾는 역을 추가하세요"
-        android:textColor="#5F6368"
+        android:textColor="#616061"
         android:textSize="14sp"
         android:visibility="gone" />
 
@@ -60,14 +73,17 @@
         android:layout_height="0dp"
         android:layout_weight="1"
         android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:orientation="horizontal"
+        android:paddingLeft="14dp"
+        android:paddingRight="12dp">
 
         <TextView
             android:id="@+id/w_badge1"
             android:layout_width="wrap_content"
-            android:layout_height="26dp"
-            android:minWidth="26dp"
-            android:background="#00A84D"
+            android:layout_height="30dp"
+            android:minWidth="30dp"
+            android:background="@drawable/badge_bg"
+            android:backgroundTint="#00A84D"
             android:gravity="center"
             android:paddingLeft="5dp"
             android:paddingRight="5dp"
@@ -89,7 +105,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textColor="#111111"
+                android:textColor="#1D1C1D"
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
@@ -99,7 +115,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textColor="#5F6368"
+                android:textColor="#616061"
                 android:textSize="12sp" />
         </LinearLayout>
 
@@ -108,9 +124,11 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginLeft="8dp"
-            android:fontFamily="sans-serif-condensed"
-            android:textColor="#111111"
-            android:textSize="28sp"
+            android:paddingLeft="10dp"
+            android:paddingRight="10dp"
+            android:fontFamily="sans-serif"
+            android:textColor="#1D1C1D"
+            android:textSize="26sp"
             android:textStyle="bold" />
 
         <TextView
@@ -119,7 +137,7 @@
             android:layout_height="wrap_content"
             android:layout_marginLeft="8dp"
             android:maxLines="1"
-            android:textColor="#111111"
+            android:textColor="#1D1C1D"
             android:textSize="16sp"
             android:textStyle="bold"
             android:visibility="gone" />
@@ -131,14 +149,17 @@
         android:layout_height="0dp"
         android:layout_weight="1"
         android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:orientation="horizontal"
+        android:paddingLeft="14dp"
+        android:paddingRight="12dp">
 
         <TextView
             android:id="@+id/w_badge2"
             android:layout_width="wrap_content"
-            android:layout_height="26dp"
-            android:minWidth="26dp"
-            android:background="#00A84D"
+            android:layout_height="30dp"
+            android:minWidth="30dp"
+            android:background="@drawable/badge_bg"
+            android:backgroundTint="#00A84D"
             android:gravity="center"
             android:paddingLeft="5dp"
             android:paddingRight="5dp"
@@ -160,7 +181,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textColor="#111111"
+                android:textColor="#1D1C1D"
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
@@ -170,7 +191,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textColor="#5F6368"
+                android:textColor="#616061"
                 android:textSize="12sp" />
         </LinearLayout>
 
@@ -179,9 +200,11 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginLeft="8dp"
-            android:fontFamily="sans-serif-condensed"
-            android:textColor="#111111"
-            android:textSize="28sp"
+            android:paddingLeft="10dp"
+            android:paddingRight="10dp"
+            android:fontFamily="sans-serif"
+            android:textColor="#1D1C1D"
+            android:textSize="26sp"
             android:textStyle="bold" />
 
         <TextView
@@ -190,7 +213,7 @@
             android:layout_height="wrap_content"
             android:layout_marginLeft="8dp"
             android:maxLines="1"
-            android:textColor="#111111"
+            android:textColor="#1D1C1D"
             android:textSize="16sp"
             android:textStyle="bold"
             android:visibility="gone" />

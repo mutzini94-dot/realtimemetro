@@ -6,6 +6,8 @@ import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.ColorStateList;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -63,6 +65,29 @@ public class MetroWidget extends AppWidgetProvider {
         }
     }
 
+    static boolean light(int line) {
+        int c = Store.lineColor(line);
+        return c == 0xFF77C4A3 || c == 0xFFBDB092 || c == 0xFFB0CE18 || c == 0xFFF5A200;
+    }
+
+    /** Rounded badge in the line color (Android 12+ can tint it; older versions get a square). */
+    static void tint(RemoteViews v, int id, int color) {
+        if (Build.VERSION.SDK_INT >= 31) v.setColorStateList(id, "setBackgroundTintList", ColorStateList.valueOf(color));
+        else v.setInt(id, "setBackgroundColor", color);
+    }
+
+    /** Red pill with white text when the train is one stop away; plain dark text otherwise. */
+    static void pill(RemoteViews v, int id, boolean red) {
+        if (red && Build.VERSION.SDK_INT >= 31) {
+            v.setInt(id, "setBackgroundResource", R.drawable.pill_bg);
+            v.setColorStateList(id, "setBackgroundTintList", ColorStateList.valueOf(0xFFE01E5A));
+            v.setTextColor(id, 0xFFFFFFFF);
+        } else {
+            v.setInt(id, "setBackgroundResource", 0);
+            v.setTextColor(id, red ? 0xFFE01E5A : 0xFF1D1C1D);
+        }
+    }
+
     static String remainText(long ms) {
         long s = Math.max(0, (ms + 999) / 1000);
         return String.format(Locale.US, "%02d:%02d", s / 60, s % 60);
@@ -96,7 +121,8 @@ public class MetroWidget extends AppWidgetProvider {
             Store.Fav f = favs.get(i);
             v.setViewVisibility(ROW[i], View.VISIBLE);
             v.setTextViewText(BADGE[i], Store.lineShort(f.line));
-            v.setInt(BADGE[i], "setBackgroundColor", Store.lineColor(f.line));
+            tint(v, BADGE[i], Store.lineColor(f.line));
+            v.setTextColor(BADGE[i], light(f.line) ? 0xFF1D1C1D : 0xFFFFFFFF);
             v.setTextViewText(NAME[i], f.station + " · " + f.dir);
 
             List<Store.Train> ts = Store.trains(cache, f);
@@ -113,7 +139,7 @@ public class MetroWidget extends AppWidgetProvider {
                 long base = SystemClock.elapsedRealtime() + (t.at - now);
                 v.setChronometer(CD[i], base, null, true);
                 v.setChronometerCountDown(CD[i], true);
-                v.setTextColor(CD[i], t.soon(now) ? 0xFFE4002B : 0xFF111111);
+                pill(v, CD[i], t.soon(now));
                 v.setViewVisibility(CD[i], View.VISIBLE);
                 v.setViewVisibility(MSG[i], View.GONE);
             } else {
@@ -121,7 +147,7 @@ public class MetroWidget extends AppWidgetProvider {
                 v.setViewVisibility(MSG[i], View.VISIBLE);
                 v.setTextViewText(MSG[i], t != null ? (t.at > 0 ? "도착" : t.msg)
                         : (cache.has(f.station) ? "열차 없음" : "—"));
-                v.setTextColor(MSG[i], t != null && (t.at > 0 || t.soon(now)) ? 0xFFE4002B : 0xFF111111);
+                pill(v, MSG[i], t != null && (t.at > 0 || t.soon(now)));
             }
         }
 
